@@ -1,4 +1,4 @@
-"""Build the local hybrid index (and optionally upsert to Qdrant)."""
+"""Chunk the KB and build the hybrid index (RETRIEVAL_BACKEND=qdrant also syncs the vectors to Qdrant)."""
 
 from __future__ import annotations
 
@@ -37,11 +37,6 @@ def ingest() -> HybridIndex:
         for c in chunks
     ]
     index_path().write_text(json.dumps(payload, indent=2))
-    if get_settings().qdrant_url and not get_settings().qdrant_url.startswith("http://localhost"):
-        try:
-            _upsert_qdrant(chunks)
-        except Exception as exc:
-            print(f"qdrant upsert skipped: {exc}")
     global _INDEX
     from resolve.retrieval.chunking import Chunk
 
@@ -62,29 +57,6 @@ def load_index() -> HybridIndex:
     payload = json.loads(path.read_text())
     _INDEX = HybridIndex([Chunk(**{k: p[k] for k in Chunk.__dataclass_fields__}) for p in payload])
     return _INDEX
-
-
-def _upsert_qdrant(chunks) -> None:
-    from qdrant_client import QdrantClient
-    from qdrant_client.models import Distance, PointStruct, VectorParams
-
-    from resolve.retrieval.hybrid import dense_embed
-
-    settings = get_settings()
-    client = QdrantClient(url=settings.qdrant_url, timeout=2)
-    client.recreate_collection(
-        collection_name=settings.qdrant_collection,
-        vectors_config=VectorParams(size=384, distance=Distance.COSINE),
-    )
-    points = [
-        PointStruct(
-            id=i,
-            vector=dense_embed(c.text).tolist(),
-            payload={"chunk_id": c.chunk_id, "doc_id": c.doc_id, "status": c.status, "text": c.text},
-        )
-        for i, c in enumerate(chunks)
-    ]
-    client.upsert(collection_name=settings.qdrant_collection, points=points)
 
 
 if __name__ == "__main__":

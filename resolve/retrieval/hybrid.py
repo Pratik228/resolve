@@ -1,4 +1,8 @@
-"""In-process hybrid search (dense + BM25 + weighted RRF). Qdrant is optional.
+"""Hybrid search (dense + BM25 + weighted RRF).
+
+Dense search runs in-process (numpy, RETRIEVAL_BACKEND=memory, the default and CI path) or in Qdrant
+(RETRIEVAL_BACKEND=qdrant): same vectors, same status filter, served by a vector database. BM25 and the
+fusion stay in-process either way, so the two backends must return identical rankings (evals/qdrant_parity.py).
 
 Dense vectors come from a pluggable embedder:
 - ``hash-384``  md5 feature hashing. Deterministic, no download; the CI baseline.
@@ -10,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+import uuid
 from collections import Counter, defaultdict
 from dataclasses import asdict
 
@@ -105,6 +110,51 @@ def _cached_vectors(embedder, texts: list[str]) -> np.ndarray:
     return vecs
 
 
+class QdrantDense:
+    """The dense half of hybrid search, served by Qdrant.
+
+    One collection per (embedder, corpus digest): a new KB version or embedding model gets a fresh collection
+    instead of mixing vectors from two models. Payload index on `status`, so the "active docs only" rule is a
+    Qdrant filter, not a post-filter. Cosine distance on normalised vectors = the numpy dot product.
+    """
+
+    def __init__(self, embedder_name: str, docs: list[Chunk], vectors: np.ndarray):
+        from qdrant_client import QdrantClient, models
+
+        from resolve.config import get_settings
+
+        st = get_settings()
+        self.models = models
+        self.client = QdrantClient(location=st.qdrant_url, timeout=5)  # ":memory:" = embedded, for tests
+        digest = hashlib.sha256("\x00".join(c.chunk_id + c.text for c in docs).encode()).hexdigest()[:10]
+        self.collection = f"{st.qdrant_collection}-{embedder_name}-{digest}"
+        if self.client.collection_exists(self.collection):
+            if self.client.count(self.collection, exact=True).count == len(docs):
+                return
+            self.client.delete_collection(self.collection)
+        self.client.create_collection(
+            self.collection,
+            vectors_config=models.VectorParams(size=int(vectors.shape[1]), distance=models.Distance.COSINE),
+        )
+        self.client.create_payload_index(self.collection, "status", models.PayloadSchemaType.KEYWORD)
+        self.client.upsert(self.collection, points=[
+            models.PointStruct(
+                id=str(uuid.uuid5(uuid.NAMESPACE_URL, c.chunk_id)),
+                vector=vectors[i].tolist(),
+                payload={"chunk_id": c.chunk_id, "doc_id": c.doc_id, "status": c.status, "category": c.category},
+            )
+            for i, c in enumerate(docs)
+        ], wait=True)
+
+    def ranks(self, q: np.ndarray, status: str, limit: int) -> list[str]:
+        m = self.models
+        res = self.client.query_points(
+            self.collection, query=q.tolist(), limit=limit, with_payload=["chunk_id"],
+            query_filter=m.Filter(must=[m.FieldCondition(key="status", match=m.MatchValue(value=status))]),
+        )
+        return [p.payload["chunk_id"] for p in res.points]
+
+
 class HybridIndex:
     def __init__(self, chunks: list[Chunk], embedding_model: str | None = None, bm25_weight: float | None = None):
         from resolve.config import get_settings
@@ -115,6 +165,8 @@ class HybridIndex:
         self.chunks = {c.chunk_id: c for c in chunks}
         self._docs = list(chunks)
         self._vectors = _cached_vectors(self.embedder, [c.text for c in self._docs])
+        self.backend = settings.retrieval_backend
+        self._qdrant = QdrantDense(self.embedder.name, self._docs, self._vectors) if self.backend == "qdrant" else None
         df: Counter[str] = Counter()
         self._tf: list[Counter[str]] = []
         for c in self._docs:
@@ -131,7 +183,7 @@ class HybridIndex:
         allowed = self._filter(status)
         if not allowed:
             return []
-        dense_ranks = self._dense_ranks(query, allowed)
+        dense_ranks = self._dense_ranks(query, allowed, status)
         bm25_ranks = self._bm25_ranks(query, allowed)
         if mode == "dense":
             order = dense_ranks
@@ -152,8 +204,10 @@ class HybridIndex:
                 break
         return hits
 
-    def _dense_ranks(self, query: str, allowed: list[int]) -> list[str]:
+    def _dense_ranks(self, query: str, allowed: list[int], status: str = "active") -> list[str]:
         q = self.embedder.embed_query(query)
+        if self._qdrant is not None:
+            return self._qdrant.ranks(q, status, len(allowed))
         sub = self._vectors[allowed]
         if len(sub) == 0:
             return []

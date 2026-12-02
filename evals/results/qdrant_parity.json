@@ -1,0 +1,33 @@
+{
+  "collection": "northwind_kb-bge-small-c6aaf73f76",
+  "points": 34,
+  "embedder": "bge-small",
+  "queries": 60,
+  "dense_top20_identical": "60/60",
+  "hybrid_top4_identical": "60/60",
+  "median_dense_ms": {
+    "memory": 0.136,
+    "qdrant": 8.198
+  },
+  "diffs": [],
+  "meta": {
+    "git_sha": "ac783e64600bf07ba8966bf06a254b2886572759-dirty",
+    "timestamp_utc": "2026-12-02T06:58:22Z",
+    "n": 60,
+    "resolve_llm": "off",
+    "embedding_model": "bge-small",
+    "reranker": "identity",
+    "retrieval_backend": "memory",
+    "query_rewrite": "off",
+    "retrieval_config": "qdrant_parity",
+    "versions": {
+      "python": "3.11.14",
+      "fastapi": "0.115.6",
+      "pydantic": "2.10.4",
+      "sqlalchemy": "2.0.36",
+      "numpy": "2.2.1",
+      "pyyaml": "6.0.2",
+      "pytest": "8.3.4"
+    }
+  }
+}

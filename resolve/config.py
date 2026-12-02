@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     record_llm: bool = False
     # Which recorded outputs replay serves: blind (fresh Claude context, no labels) | dev (written with labels in view)
     llm_recordings: str = "blind"
-    retrieval_backend: str = "memory"
+    retrieval_backend: str = "memory"  # memory (numpy, CI) | qdrant (dense search served by Qdrant at qdrant_url)
     embedding_model: str = "bge-small"  # bge-small | hash-384 (no-download fallback)
     hybrid_bm25_weight: float = 1.0  # RRF weight of BM25 vs dense; 1.0 chosen on the dev split
     reranker: str = "identity"  # identity | minilm (cross-encoder, fastembed)

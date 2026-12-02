@@ -79,3 +79,9 @@ traces-langfuse:   # demo tickets -> Langfuse Cloud (keys in .env)
 
 langfuse-evals:   # golden + escalation traces with eval scores attached -> Langfuse (keys in .env)
 	OTEL_EXPORTER=langfuse RESOLVE_ENV=eval RESOLVE_LLM=replay PYTHONHASHSEED=0 python scripts/langfuse_evals.py
+
+qdrant-parity:    # dense search via Qdrant (127.0.0.1:6333) must rank exactly like the in-memory index
+	docker compose up -d qdrant && python -m evals.qdrant_parity
+
+eval-qdrant:      # the fast eval suite with dense retrieval served by Qdrant
+	RETRIEVAL_BACKEND=qdrant PYTHONHASHSEED=0 pytest evals/ -m fast -q
