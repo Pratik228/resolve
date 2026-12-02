@@ -1,4 +1,4 @@
-.PHONY: traces api-traced triage-analysis capture up down seed ingest eval eval-fast ablate api web test policy install snapshot report
+.PHONY: faithfulness escalation label-faithfulness review-escalation traces api-traced triage-analysis capture up down seed ingest eval eval-fast ablate api web test policy install snapshot report
 
 up:
 	docker compose up -d postgres qdrant redis
@@ -61,3 +61,15 @@ policy:
 
 cli:
 	python -m resolve.cli "I was charged twice this month and the API keeps throwing NW-4031. Refund me." --customer cus_014
+
+faithfulness:
+	python -m evals.faithfulness score
+
+label-faithfulness:
+	python -m evals.faithfulness label
+
+escalation:
+	RESOLVE_LLM=replay PYTHONHASHSEED=0 python -m evals.escalation
+
+review-escalation:
+	python -m evals.escalation review

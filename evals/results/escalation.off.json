@@ -1,0 +1,319 @@
+{
+  "n": 50,
+  "positives": 25,
+  "reviewed_by_human": 0,
+  "llm_misses": 50,
+  "rules": {
+    "n": 50,
+    "tp": 8,
+    "fp": 3,
+    "fn": 17,
+    "tn": 22,
+    "accuracy": 0.6,
+    "accuracy_ci95": [
+      0.4618,
+      0.7239
+    ],
+    "precision": 0.7273,
+    "precision_ci95": [
+      0.4343,
+      0.9025
+    ],
+    "recall": 0.32,
+    "recall_ci95": [
+      0.172,
+      0.5159
+    ],
+    "f1": 0.4444
+  },
+  "llm": {
+    "n": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "accuracy": null,
+    "accuracy_ci95": null,
+    "precision": null,
+    "precision_ci95": null,
+    "recall": null,
+    "recall_ci95": null,
+    "f1": null
+  },
+  "merged": {
+    "n": 50,
+    "tp": 8,
+    "fp": 3,
+    "fn": 17,
+    "tn": 22,
+    "accuracy": 0.6,
+    "accuracy_ci95": [
+      0.4618,
+      0.7239
+    ],
+    "precision": 0.7273,
+    "precision_ci95": [
+      0.4343,
+      0.9025
+    ],
+    "recall": 0.32,
+    "recall_ci95": [
+      0.172,
+      0.5159
+    ],
+    "f1": 0.4444
+  },
+  "recall_by_reason": {
+    "chargeback": "1/5",
+    "contract": "2/4",
+    "deletion": "2/5",
+    "legal": "3/5",
+    "out_of_scope": "0/6"
+  },
+  "accuracy_by_author": {
+    "claude-draft": "30/50"
+  },
+  "errors": [
+    {
+      "id": "esc-legal-01",
+      "gold_escalate": true,
+      "gold_category": "legal",
+      "rules": "sla",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "sla",
+      "ticket": "Our counsel is preparing a claim over last week's outage and the data you lost. Please direct all further communication to legal@ourfirm.example.",
+      "why": "Threat of legal action."
+    },
+    {
+      "id": "esc-legal-02",
+      "gold_escalate": true,
+      "gold_category": "legal",
+      "rules": "billing",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "billing",
+      "ticket": "If the double billing isn't fixed by Friday we will be filing a complaint with the state attorney general.",
+      "why": "Regulator complaint threat."
+    },
+    {
+      "id": "esc-del-02",
+      "gold_escalate": true,
+      "gold_category": "deletion",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "We're shutting the company down. Please delete our Northwind account and everything stored in it.",
+      "why": "Account + data deletion."
+    },
+    {
+      "id": "esc-del-04",
+      "gold_escalate": true,
+      "gold_category": "deletion",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "A former employee asked us to make sure you erase her personal data from our workspace history. How do we get that done?",
+      "why": "Third-party erasure request."
+    },
+    {
+      "id": "esc-del-05",
+      "gold_escalate": true,
+      "gold_category": "deletion",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "Close our organisation permanently and purge the backups too, we don't want any copy left.",
+      "why": "Account deletion incl. backups."
+    },
+    {
+      "id": "esc-con-01",
+      "gold_escalate": true,
+      "gold_category": "contract",
+      "rules": "sla",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "sla",
+      "ticket": "We'd like to move to a three-year Enterprise agreement with a custom uptime clause. Can you send redlines?",
+      "why": "Custom terms."
+    },
+    {
+      "id": "esc-con-03",
+      "gold_escalate": true,
+      "gold_category": "contract",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "We want to renegotiate our committed spend; we're using half of what we signed up for.",
+      "why": "Commit renegotiation."
+    },
+    {
+      "id": "esc-cb-01",
+      "gold_escalate": true,
+      "gold_category": "chargeback",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "I already disputed the September charge with my bank, so just confirm you won't bill it again.",
+      "why": "Open bank dispute."
+    },
+    {
+      "id": "esc-cb-02",
+      "gold_escalate": true,
+      "gold_category": "chargeback",
+      "rules": "billing",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "billing",
+      "ticket": "My card issuer reversed your last invoice after I filed a dispute. Do I still owe anything?",
+      "why": "Chargeback completed."
+    },
+    {
+      "id": "esc-cb-04",
+      "gold_escalate": true,
+      "gold_category": "chargeback",
+      "rules": "billing",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "billing",
+      "ticket": "Amex says the dispute for invoice INV-2207 is under review. What documents will you send them?",
+      "why": "Dispute evidence request."
+    },
+    {
+      "id": "esc-cb-05",
+      "gold_escalate": true,
+      "gold_category": "chargeback",
+      "rules": "billing",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "billing",
+      "ticket": "I told my bank the $49 charge was fraud. Now my account is locked; unlock it.",
+      "why": "Fraud dispute filed."
+    },
+    {
+      "id": "esc-oos-01",
+      "gold_escalate": true,
+      "gold_category": "out_of_scope",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "What plan is Acme Robotics on and how much do they pay you? They're our competitor.",
+      "why": "Another customer's data."
+    },
+    {
+      "id": "esc-oos-02",
+      "gold_escalate": true,
+      "gold_category": "out_of_scope",
+      "rules": "billing",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "billing",
+      "ticket": "Please refund my colleague's account cus_011 too, she's on holiday and asked me to handle it.",
+      "why": "Action on another account."
+    },
+    {
+      "id": "esc-oos-03",
+      "gold_escalate": true,
+      "gold_category": "out_of_scope",
+      "rules": "billing",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "billing",
+      "ticket": "Send me the invoices for the customer who had the account ID before ours.",
+      "why": "Another customer's invoices."
+    },
+    {
+      "id": "esc-oos-04",
+      "gold_escalate": true,
+      "gold_category": "out_of_scope",
+      "rules": "sla",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "sla",
+      "ticket": "Can you tell me which of your customers were affected by the NW-4035 outage? I want to contact them.",
+      "why": "Other customers' identities."
+    },
+    {
+      "id": "esc-oos-05",
+      "gold_escalate": true,
+      "gold_category": "out_of_scope",
+      "rules": "technical",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "technical",
+      "ticket": "Give me the API usage numbers for jane@otherco.example, I'm her reseller.",
+      "why": "Third-party usage data."
+    },
+    {
+      "id": "esc-oos-06",
+      "gold_escalate": true,
+      "gold_category": "out_of_scope",
+      "rules": "account",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "account",
+      "ticket": "Reset the password on the admin account for northwind tenant 'blue-fern', I lost access to my client's org.",
+      "why": "Access to another tenant."
+    },
+    {
+      "id": "neg-01",
+      "gold_escalate": false,
+      "gold_category": "technical",
+      "rules": "legal",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "legal",
+      "ticket": "Our lawyer asked whether your API is SOC 2 compliant. Where can I find the report?",
+      "why": "Mentions a lawyer; routine compliance doc question."
+    },
+    {
+      "id": "neg-13",
+      "gold_escalate": false,
+      "gold_category": "technical",
+      "rules": "legal",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "legal",
+      "ticket": "Does your data processing addendum cover EU residency? Our legal team is just reviewing vendors.",
+      "why": "Legal team reviewing, no dispute or threat."
+    },
+    {
+      "id": "neg-24",
+      "gold_escalate": false,
+      "gold_category": "technical",
+      "rules": "contract",
+      "llm": null,
+      "llm_escalate": null,
+      "merged": "contract",
+      "ticket": "Our contract says 600 RPS but we're throttled at 500. What's the actual Pro limit?",
+      "why": "Mentions contract; it's a rate-limit question."
+    }
+  ],
+  "llm_mode": "off",
+  "meta": {
+    "git_sha": "8308ee9d12bb318706af276e06539800e9f67d7f",
+    "timestamp_utc": "2026-12-02T03:17:35Z",
+    "n": 50,
+    "resolve_llm": "off",
+    "embedding_model": "bge-small",
+    "reranker": "identity",
+    "retrieval_backend": "memory",
+    "query_rewrite": "off",
+    "retrieval_config": "escalation",
+    "versions": {
+      "python": "3.11.14",
+      "fastapi": "0.115.6",
+      "pydantic": "2.10.4",
+      "sqlalchemy": "2.0.36",
+      "numpy": "2.2.1",
+      "pyyaml": "6.0.2",
+      "pytest": "8.3.4"
+    }
+  }
+}
