@@ -68,7 +68,8 @@ def draft_node(state: TicketState) -> TicketState:
             out = result.output
             state["draft"] = {"text": out.reply, "cited_doc_ids": out.cited_doc_ids, "model": result.model, "source": result.source}
             state["cost_usd"] = float(state.get("cost_usd") or 0) + result.cost_usd
-            return bump(state, "draft", "drafted", {"citations": out.cited_doc_ids, "model": result.model, "source": result.source}, started)
+            return bump(state, "draft", "drafted", {"citations": out.cited_doc_ids, "model": result.model, "source": result.source,
+                                                      **({"usage": result.usage} if result.usage else {})}, started)
     chunks = state.get("retrieved") or []
     citations = []
     seen = []

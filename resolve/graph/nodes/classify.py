@@ -21,7 +21,8 @@ def classify_node(state: TicketState) -> TicketState:
             payload["llm"] = "miss: rules only"
         else:
             t = result.output
-            state["triage"] = {**t.model_dump(), "model": result.model, "source": result.source}
+            state["triage"] = {**t.model_dump(), "model": result.model, "source": result.source,
+                              **({"usage": result.usage} if result.usage else {})}
             state["cost_usd"] = float(state.get("cost_usd") or 0) + result.cost_usd
             payload["llm"] = state["triage"]
             category = rules.category

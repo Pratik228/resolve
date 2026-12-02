@@ -59,3 +59,5 @@ class TicketState(TypedDict, total=False):
     auto_approve: bool
     approval_decision: str | None
     approver: str | None
+    trace_id: str
+    trace_metadata: dict[str, Any]

@@ -43,8 +43,9 @@ def _pending_path(kind: str) -> Path:
 
 
 class Result:
-    def __init__(self, output: Any, model: str, cost_usd: float, source: str):
+    def __init__(self, output: Any, model: str, cost_usd: float, source: str, usage: dict | None = None):
         self.output, self.model, self.cost_usd, self.source = output, model, cost_usd, source
+        self.usage = usage  # live only: {"input": n, "output": n} tokens, exported to the trace for cost views
 
 
 class ReplayProvider:
@@ -146,7 +147,8 @@ class LiveProvider(ReplayProvider):
                    "input": payload, "output": resp.parsed_output.model_dump()}
             with _recordings_path(kind).open("a") as f:
                 f.write(json.dumps(row) + "\n")
-        return Result(resp.parsed_output, self.model, cost, "live")
+        return Result(resp.parsed_output, self.model, cost, "live",
+                      usage={"input": resp.usage.input_tokens, "output": resp.usage.output_tokens})
 
     def triage(self, ticket: str) -> Result | None:
         return self._call("triage", TRIAGE_SYSTEM, {"ticket": ticket}, Triage, 1024)

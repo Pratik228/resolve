@@ -1,4 +1,4 @@
-.PHONY: faithfulness escalation label-faithfulness review-escalation traces api-traced triage-analysis capture up down seed ingest eval eval-fast ablate api web test policy install snapshot report
+.PHONY: traces-langfuse faithfulness escalation label-faithfulness review-escalation traces api-traced triage-analysis capture up down seed ingest eval eval-fast ablate api web test policy install snapshot report
 
 up:
 	docker compose up -d postgres qdrant redis
@@ -73,3 +73,6 @@ escalation:
 
 review-escalation:
 	python -m evals.escalation review
+
+traces-langfuse:   # demo tickets -> Langfuse Cloud (keys in .env)
+	OTEL_EXPORTER=langfuse RESOLVE_LLM=replay RESOLVE_ENV=development python scripts/demo_traces.py
