@@ -261,7 +261,8 @@ class ticket_span:
             "langfuse.user.id": self.state.get("customer_id") or "anonymous",
             "langfuse.environment": _environment(),
             "langfuse.trace.name": "resolve-ticket",
-            "langfuse.trace.tags": [f"llm:{mode}", self.operation.replace("_agent", "")],
+            "langfuse.trace.tags": [f"llm:{mode}", self.operation.replace("_agent", "")]
+            + ([f"eval:{tm['eval']}"] if (tm := self.state.get("trace_metadata") or {}).get("eval") else []),
             "langfuse.trace.metadata.llm_mode": mode,
             "langfuse.release": os.environ.get("GIT_SHA", "dev"),
         }

@@ -172,5 +172,10 @@ def approve(ticket_id: str, approver: str, decision: str) -> TicketState:
     return run(state)
 
 
-def run_ticket(text: str, customer_id: str | None, auto_approve: bool = False) -> TicketState:
-    return run(new_ticket(text, customer_id, auto_approve=auto_approve))
+def run_ticket(text: str, customer_id: str | None, auto_approve: bool = False,
+               trace_metadata: dict[str, Any] | None = None) -> TicketState:
+    """trace_metadata (eval case id, gold label, run name) lands on every span of the Langfuse trace."""
+    state = new_ticket(text, customer_id, auto_approve=auto_approve)
+    if trace_metadata:
+        state["trace_metadata"] = trace_metadata
+    return run(state)

@@ -76,3 +76,6 @@ review-escalation:
 
 traces-langfuse:   # demo tickets -> Langfuse Cloud (keys in .env)
 	OTEL_EXPORTER=langfuse RESOLVE_LLM=replay RESOLVE_ENV=development python scripts/demo_traces.py
+
+langfuse-evals:   # golden + escalation traces with eval scores attached -> Langfuse (keys in .env)
+	OTEL_EXPORTER=langfuse RESOLVE_ENV=eval RESOLVE_LLM=replay PYTHONHASHSEED=0 python scripts/langfuse_evals.py

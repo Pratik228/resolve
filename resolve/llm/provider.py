@@ -43,9 +43,11 @@ def _pending_path(kind: str) -> Path:
 
 
 class Result:
-    def __init__(self, output: Any, model: str, cost_usd: float, source: str, usage: dict | None = None):
+    def __init__(self, output: Any, model: str, cost_usd: float, source: str, usage: dict | None = None,
+                 key: str | None = None):
         self.output, self.model, self.cost_usd, self.source = output, model, cost_usd, source
         self.usage = usage  # live only: {"input": n, "output": n} tokens, exported to the trace for cost views
+        self.key = key  # recording key: joins a traced reply to its offline judge verdict
 
 
 class ReplayProvider:
@@ -65,10 +67,11 @@ class ReplayProvider:
         return self._cache[kind]
 
     def _get(self, kind: str, payload: Any, model_cls):
-        row = self._load(kind).get(record_key(kind, payload))
+        key = record_key(kind, payload)
+        row = self._load(kind).get(key)
         if not row:
             return None
-        return Result(model_cls.model_validate(row["output"]), row.get("model", "?"), 0.0, "replay")
+        return Result(model_cls.model_validate(row["output"]), row.get("model", "?"), 0.0, "replay", key=key)
 
     def triage(self, ticket: str) -> Result | None:
         return self._get("triage", {"ticket": ticket}, Triage)
@@ -148,7 +151,8 @@ class LiveProvider(ReplayProvider):
             with _recordings_path(kind).open("a") as f:
                 f.write(json.dumps(row) + "\n")
         return Result(resp.parsed_output, self.model, cost, "live",
-                      usage={"input": resp.usage.input_tokens, "output": resp.usage.output_tokens})
+                      usage={"input": resp.usage.input_tokens, "output": resp.usage.output_tokens},
+                      key=record_key(kind, payload))
 
     def triage(self, ticket: str) -> Result | None:
         return self._call("triage", TRIAGE_SYSTEM, {"ticket": ticket}, Triage, 1024)

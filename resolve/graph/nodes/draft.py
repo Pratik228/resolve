@@ -66,7 +66,8 @@ def draft_node(state: TicketState) -> TicketState:
         result = provider.draft(draft_context(state))
         if result is not None:
             out = result.output
-            state["draft"] = {"text": out.reply, "cited_doc_ids": out.cited_doc_ids, "model": result.model, "source": result.source}
+            state["draft"] = {"text": out.reply, "cited_doc_ids": out.cited_doc_ids, "model": result.model, "source": result.source,
+                              "record_key": result.key}
             state["cost_usd"] = float(state.get("cost_usd") or 0) + result.cost_usd
             return bump(state, "draft", "drafted", {"citations": out.cited_doc_ids, "model": result.model, "source": result.source,
                                                       **({"usage": result.usage} if result.usage else {})}, started)

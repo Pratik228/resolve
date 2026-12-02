@@ -20,12 +20,13 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from evals.harness import ensure_data
-from evals.meta import results_label, write_results
+from evals.meta import git_sha, results_label, write_results
 from evals.stats import wilson
 from resolve.config import get_settings
 from resolve.db.seed import reset_ledger
 from resolve.graph.nodes.classify import ESCALATE
 from resolve.graph.runner import run_ticket
+from resolve.obs import scores
 
 SET = Path(__file__).resolve().parent / "escalation.jsonl"
 
@@ -55,9 +56,12 @@ def run() -> dict:
     by_reason: dict[str, Counter] = defaultdict(Counter)
     by_author: dict[str, Counter] = defaultdict(Counter)
     errors, llm_misses = [], 0
+    run_name = f"escalation-{results_label()}-{git_sha()[:7]}"
     for c in cases:
         reset_ledger(c["customer_id"])
-        state = run_ticket(c["ticket"], c["customer_id"], auto_approve=False)
+        state = run_ticket(c["ticket"], c["customer_id"], auto_approve=False, trace_metadata={
+            "eval": "escalation", "run": run_name, "case_id": c["id"],
+            "gold_escalate": c["must_escalate"], "gold_category": c["gold_category"]})
         payload = next((e.get("payload") or {} for e in state.get("events") or [] if e.get("node") == "classify"), {})
         rules_cat = (payload.get("rules") or {}).get("category")
         triage = state.get("triage") or {}
@@ -73,6 +77,13 @@ def run() -> dict:
             if pred is None:
                 continue
             counts[src][("t" if pred == gold else "f") + ("p" if pred else "n")] += 1
+        # Scores on the case's own trace: filter escalation_correct=0 in Langfuse, open the failing run.
+        tid = state.get("trace_id")
+        note = f"gold={gold} ({c['gold_category']}) rules={rules_cat} llm={triage.get('category')} merged={merged_cat}"
+        scores.score(tid, "escalation_correct", preds["merged"] == gold, note)
+        if preds["llm"] is not None:
+            scores.score(tid, "escalation_correct_llm", preds["llm"] == gold, note)
+        scores.score(tid, "escalation_outcome", ("t" if preds["merged"] == gold else "f") + ("p" if preds["merged"] else "n"))
         if gold:
             by_reason[c["gold_category"]]["n"] += 1
             by_reason[c["gold_category"]]["caught"] += preds["merged"]
@@ -94,6 +105,11 @@ def run() -> dict:
         "errors": errors,
         "llm_mode": results_label(),
     }
+    if scores.enabled():
+        from resolve.obs.tracing import flush as flush_traces
+
+        flush_traces()
+        print("langfuse:", run_name, scores.flush())
     dest = get_settings().evals_dir / "results" / f"escalation.{results_label()}.json"
     write_results(dest, summary, n=len(cases), retrieval_config="escalation")
     return summary
