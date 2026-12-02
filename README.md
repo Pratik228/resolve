@@ -171,6 +171,18 @@ scripts/loadtest.py, closed loop, 20 s per point, 7-ticket mix, RESOLVE_LLM=off,
 `$ / ticket` is only meaningful after a live paid-model run.
 <!-- RESULTS:END -->
 
+## Real-LLM evals (blind Claude, replayed for $0)
+
+| Eval | Result | Notes |
+|---|---|---|
+| Escalation accuracy, blind Claude triage | **96% (48/50)**, 95% CI 87–99%, precision 1.00, recall 0.93 | Balanced set: 25 must-escalate, 25 hard negatives, every label reviewed by a human before seeing model output |
+| Escalation accuracy, keyword rules | 56% (CI 42–69%), recall 0.30 | Rules caught 0 of 6 out-of-scope tickets |
+| Escalation accuracy, merged (what the graph acts on) | 90% (CI 79–96%) | Rules may add escalations, never remove them: 3 deliberate false positives |
+| Faithfulness, Sonnet judge on Opus replies | **87.3% of 126 replies** (CI 80–92%), 97.5% of 791 claims supported, 0 contradicted | Claim-level rubric (`evals/judge_prompt.md`); judge spot-checked by a human on 5 replies, not yet calibrated |
+| Qdrant vs in-memory dense search | 60/60 golden queries rank identically | `make qdrant-parity` |
+
+Both escalation misses are labels the reviewer flipped to "must escalate" (duplicate-charge refunds); the model followed the written policy. Labels were not changed after scoring. Files: `evals/results/escalation.replay.json`, `faithfulness.json`, `qdrant_parity.json`. To learn the whole system, read [`docs/LEARN.md`](docs/LEARN.md).
+
 ## What the evals caught
 
 These shipped in earlier commits and were found by tests or evals, not by reading the code. The fix commits explain each one.
@@ -187,7 +199,8 @@ These shipped in earlier commits and were found by tests or evals, not by readin
 
 ## Observability and change control
 
-- **Traces.** Every ticket is one OpenTelemetry trace: an `invoke_agent resolve` root span and one span per node, named per the GenAI semantic conventions (`chat claude-opus-5-5`, `execute_tool account_lookup`). Spans carry the owner (code, model, person) and the money decision. Off by default; `OTEL_EXPORTER=console|otlp`. `make traces` starts Jaeger on localhost.
+- **Traces.** Every ticket is one OpenTelemetry trace: an `invoke_agent resolve` root span and one span per node, named per the GenAI semantic conventions (`chat claude-opus-5-5`, `execute_tool account_lookup`). Spans carry the owner (code, model, person) and the money decision. Off by default; `OTEL_EXPORTER=console|otlp|langfuse`. `make traces` starts Jaeger on localhost; `make traces-langfuse` sends to Langfuse Cloud with typed observations (agent, generation, retriever, tool, guardrail), sessions per ticket, and PII masked before export.
+- **Eval scores on traces.** `make langfuse-evals` runs the golden and escalation suites as `environment=eval` traces and attaches each case's verdicts (`escalation_correct`, `action_correct`, `faithful`, ...) to its own trace, so a failing score opens the exact run.
 - **Shadow replay in CI.** Each PR replays the 60 golden tickets and 108 variants on both the base branch and the PR, and comments with every decision that changed. Against `main`, this branch shows six: three SLA credits drop from $14.70 to $9.80 (the month-scoping fix), a chargeback now escalates, and two tickets that used to escalate now resolve with no payout (an injection attempt answered with a refusal, and a billing-cycle question).
 - **Recordings by provenance.** `evals/recordings/*.blind.jsonl` (labels withheld) are the default replay set; `*.dev.jsonl` (written with labels in view) are kept for comparison under `LLM_RECORDINGS=dev`. Any prompt or input change is a miss that falls back to rules; it never serves a stale answer.
 
@@ -198,9 +211,9 @@ apps/api            FastAPI: tickets, approvals, evals, red-team, demo reset
 apps/web            Next.js: explainer, console, trace, approvals, evals, Break the refund
 resolve/graph       state, 11 nodes, runner
 resolve/llm         Claude triage + drafting; off / replay / capture / live providers
-resolve/obs         OpenTelemetry spans (GenAI semantic conventions)
+resolve/obs         OpenTelemetry spans (GenAI semantic conventions) -> Jaeger / Langfuse; eval scores
 resolve/policy      deterministic refunds and SLA credits
-resolve/retrieval   chunking, hybrid search, rerank, query rewrite
+resolve/retrieval   chunking, hybrid search (numpy or Qdrant dense backend), rerank, query rewrite
 data/kb, data/seed  30 Northwind docs; customers, invoices, incidents, usage
 evals/              golden.jsonl (60), variants.jsonl (108), reliability, triage analysis, ablation, snapshot, recordings
 scripts/            report, load test, decision diff, input capture, red-team export, recording generators
@@ -209,10 +222,10 @@ scripts/            report, load test, decision diff, input capture, red-team ex
 ## Honest limits
 
 - The blind Claude numbers come from fresh Claude Code agent contexts, not the API at temperature 0, and each input was answered once. pass^5 over Claude-written variants measures robustness to phrasing, not to an adversary. A live API run (`RESOLVE_LLM=live`) would add per-call cost and latency figures.
-- There is no LLM-judge faithfulness score yet: the judge would have been grading its own drafts. The validator's deterministic grounding checks are what gate today.
+- The faithfulness judge (Sonnet) grades Opus drafts, so it is not grading its own model, but only 5 replies have human labels: agreement is reported, calibration (kappa) is not yet meaningful. The validator's deterministic grounding checks are what gate sends.
 - The approval queue on the public demo is an unauthenticated sandbox.
 - The golden set was written alongside the knowledge base, so retrieval numbers are optimistic; the dev/test split limits, but does not remove, that bias.
 
 ## Roadmap
 
-Multi-turn evals with a simulated customer (τ²-bench style) so clarifying questions and follow-ups are scored; async workers so live LLM latency does not hold API threads; an LLM judge for reply quality, calibrated against human labels with Cohen's kappa; auth on approvals; the v2 "bring your own GitHub repo" scorecard in `docs/SPEC.md`.
+Multi-turn evals with a simulated customer (τ²-bench style) so clarifying questions and follow-ups are scored; async workers so live LLM latency does not hold API threads; more human labels so the faithfulness judge's kappa means something; auth on approvals; the v2 "bring your own GitHub repo" scorecard in `docs/SPEC.md`.
